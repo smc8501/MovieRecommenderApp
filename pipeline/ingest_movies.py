@@ -126,47 +126,47 @@ def main():
             }}
         }
     }
-    # url = f"{BASE_URL}/movie/popular"
-    # headers = {
-    #     "accept": "application/json",
-    #     "Authorization": f"Bearer {access_token}"
-    # }
-    # page = 1
-    # max_pages = 5
+    url = f"{BASE_URL}/movie/popular"
+    headers = {
+        "accept": "application/json",
+        "Authorization": f"Bearer {access_token}"
+    }
+    page = 1
+    max_pages = 5
 
-    # while page <= max_pages:
-    #     try:
-    #         data = get_popular_movies(url, headers, page)
-    #         with open(f'data/raw/popular_movies-{page}.json', 'w', encoding='utf-8') as f:
-    #             json.dump(data, f, ensure_ascii=False, sort_keys=True, indent=4)
-    #         validate_movie_data(page, movie_schema)
+    while page <= max_pages:
+        try:
+            data = get_popular_movies(url, headers, page)
+            with open(f'data/raw/popular_movies-{page}.json', 'w', encoding='utf-8') as f:
+                json.dump(data, f, ensure_ascii=False, sort_keys=True, indent=4)
+            validate_movie_data(page, movie_schema)
 
-    #     except requests.exceptions.HTTPError as http_err:
-    #         print(f"HTTP error ocurred: {http_err}")
-    #     except requests.exceptions.JSONDecodeError:
-    #         print("Error: Response is not a valid JSON string.")
-    #     except requests.exceptions.RequestException as e:
-    #         print(f"Network/request failure on page {page}: {e}")
+        except requests.exceptions.HTTPError as http_err:
+            print(f"HTTP error ocurred: {http_err}")
+        except requests.exceptions.JSONDecodeError:
+            print("Error: Response is not a valid JSON string.")
+        except requests.exceptions.RequestException as e:
+            print(f"Network/request failure on page {page}: {e}")
 
-    #     page += 1
+        page += 1
 
-    try:
-        genre_data = get_genre_id()
-        with open('data/raw/genre_list.json', 'w', encoding='utf-8') as g:
-            json.dump(genre_data, g, ensure_ascii=False, sort_keys=True, indent=4)
+    # try:
+    #     genre_data = get_genre_id()
+    #     with open('data/raw/genre_list.json', 'w', encoding='utf-8') as g:
+    #         json.dump(genre_data, g, ensure_ascii=False, sort_keys=True, indent=4)
 
-        with open('data/raw/genre_list.json', 'r', encoding='utf-8') as genre_list:
-            genre_data = json.load(genre_list)
-            validate(instance=genre_data, schema=genre_schema)
+    #     with open('data/raw/genre_list.json', 'r', encoding='utf-8') as genre_list:
+    #         genre_data = json.load(genre_list)
+    #         validate(instance=genre_data, schema=genre_schema)
 
-            print("Validation successfull")
+    #         print("Validation successfull")
 
-    except requests.exceptions.HTTPError as http_err:
-        print(f"HTTP error ocurred: {http_err}")
-    except requests.exceptions.JSONDecodeError:
-        print("Error: Response is not a valid JSON string.")
-    except requests.exceptions.RequestException as e:
-        print(f"Network/request failure {e}")
+    # except requests.exceptions.HTTPError as http_err:
+    #     print(f"HTTP error ocurred: {http_err}")
+    # except requests.exceptions.JSONDecodeError:
+    #     print("Error: Response is not a valid JSON string.")
+    # except requests.exceptions.RequestException as e:
+    #     print(f"Network/request failure {e}")
 
 if __name__ == "__main__":
     main()
