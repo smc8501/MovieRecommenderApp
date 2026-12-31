@@ -6,6 +6,7 @@ endpoints, and validates the resulting JSON payloads against defined schemas.
 """
 import os
 import json
+import pathlib
 import requests
 from dotenv import load_dotenv
 from jsonschema import validate
@@ -18,6 +19,9 @@ load_dotenv()
 access_token = os.getenv('TMDB_READ_ACCESS_TOKEN')
 api_key = os.getenv('TMDB_API_KEY')
 BASE_URL = "https://api.themoviedb.org/3"
+BASE_DIR = pathlib.Path(__file__).resolve().parents[1]
+RAW_DIR = BASE_DIR/"data"/"raw"
+
 
 
 
@@ -41,26 +45,22 @@ def get_popular_movies(url, headers, page):
         params={"language": "en-US", "sort_by": "popularity.desc", "page": page},
         timeout=30
     )
+    response.raise_for_status()
     return response.json()
 
-def validate_movie_data(page, schema):
+def validate_movie_data(data, page, schema, raw_dir):
     """Checks for missing values and correct columns when data is pulled"""
     filename = f"popular_movies-{page}.json"
 
     try:
 
-        with open(f"data/raw/{filename}", "r", encoding="utf-8") as file:
-            data = json.load(file)
-
         validate(instance=data, schema=schema)
         print(f"{filename} passed validation")
         return True
-    except FileNotFoundError:
-        print(f"Error: The file '{filename}' could not be found.")
     except json.JSONDecodeError:
         print(f"Error: '{filename}' contains invalid/broken JSON syntax.")
     except ValidationError as e:
-        print(f"Validation failed in '{filename}' at path {list(e.path)}:\n")
+        print(f"Validation failed in '{filename}' at path {raw_dir}:\n")
         print(f"Reason: {e.message}")
     except SchemaError as e:
         print(f"Your validation schema rules are broken: {e.message}")
@@ -108,24 +108,24 @@ def main():
        }
     }
 
-    genre_schema = {
-        "title": "Genre_list",
-        "type": "object",
-        "required": ["genres"],
-        "properties": {
-            "genres": {"type": "array", "items": {
-                "type": "object",
-                "required": [
-                    "id",
-                    "name"
-                ],
-                "properties": {
-                    "id": {"type": "integer"},
-                    "name": {"type": "string"}
-                }
-            }}
-        }
-    }
+    # genre_schema = {
+    #     "title": "Genre_list",
+    #     "type": "object",
+    #     "required": ["genres"],
+    #     "properties": {
+    #         "genres": {"type": "array", "items": {
+    #             "type": "object",
+    #             "required": [
+    #                 "id",
+    #                 "name"
+    #             ],
+    #             "properties": {
+    #                 "id": {"type": "integer"},
+    #                 "name": {"type": "string"}
+    #             }
+    #         }}
+    #     }
+    # }
     url = f"{BASE_URL}/movie/popular"
     headers = {
         "accept": "application/json",
@@ -137,9 +137,9 @@ def main():
     while page <= max_pages:
         try:
             data = get_popular_movies(url, headers, page)
-            with open(f'data/raw/popular_movies-{page}.json', 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, sort_keys=True, indent=4)
-            validate_movie_data(page, movie_schema)
+            if validate_movie_data(data, page, movie_schema, RAW_DIR):
+                with open(f'{RAW_DIR}/popular_movies-{page}.json', 'w', encoding='utf-8') as f:
+                    json.dump(data, f, ensure_ascii=False, sort_keys=True, indent=4)
 
         except requests.exceptions.HTTPError as http_err:
             print(f"HTTP error ocurred: {http_err}")
