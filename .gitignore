@@ -4,4 +4,4 @@
 __pycache__/
 .pytest_cache/
 *.duckdb
-.node_modules/
+node_modules/
