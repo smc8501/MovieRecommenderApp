@@ -57,7 +57,7 @@ def finalise_schema(conn):
     conn.execute("DROP TABLE IF EXISTS movies_deduped;")
     conn.execute("ALTER TABLE movies ADD CONSTRAINT movie_id_pk PRIMARY KEY (id)")
 
-    result = conn.sql("SELECT COUNT(*) FROM movies;").fetchone()
+    result = conn.execute("SELECT COUNT(*) FROM movies;").fetchone()
 
     return result[0] if result else 0
 
@@ -70,11 +70,11 @@ def build_database(base_dir_path, raw_data_path, force):
     if db_path.exists() and not force:
         print(f"Database already exists at {db_path}. Skipping build.")
         with ddb.connect(str(db_path)) as conn:
-            result = conn.sql(
+            result = conn.execute(
             """
             SELECT COUNT(*) FROM movies;
             """
-            ).fetchall()
+            ).fetchone()
             return result[0] if result else 0
     db_path.parent.mkdir(parents=True, exist_ok=True)
     temp_path = db_path.with_name("building.duckdb")
@@ -94,15 +94,15 @@ def build_database(base_dir_path, raw_data_path, force):
     print(f"Database built successfully at {db_path} ({clean_row_count} clean rows).")
     return clean_row_count
 
-def main():
+def main(argv=None):
     """This is the main function that runs all the functions."""
- 
+    raw_files = BASE_DIR/"data"/"raw"/"popular_movies-*.json"
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true", help="rebuild the database")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    print(build_database(BASE_DIR, RAW_DIR, args.force))
+    print(build_database(BASE_DIR, raw_files, args.force))
 
         # # Create Genre table
         # conn.execute("CREATE OR REPLACE TABLE genre AS SELECT unnest(genres, recursive := true) AS genre FROM read_json_auto('data/raw/genre_list.json');")
